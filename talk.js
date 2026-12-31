@@ -128,17 +128,18 @@ const officeList = flip(() => list(offices.map(s => { const n = everyone.filter(
 function drawSide() {
   { const s = offices.find(s => s.id == officeNow()), t = s ? tag(s) : 'Offices'; if ($('offB').textContent != t) $('offB').textContent = t; $('offB').hidden = offices.length < 2; }
   const sig = JSON.stringify([watching, hiring?.id, pal.myname, offices.map(s => [s.id, tag(s), s.use?.hour]), everyone.map(a => [a.id, a.title, a.state, !!a.ask, a.section])]), e = $('slist'); if (e.dataset.s == sig) return; e.dataset.s = sig;
-  const top = e.scrollTop; e.replaceChildren(...offices.flatMap(s => { const l = everyone.filter(a => a.section == s.id); return [officeRow(s, l), ...l.map(a => { const b = press(el('i'), () => { if (a.id != watching) { wish = null; watching = a.id; settle(); openChat(a.id, true); } }, (a.id == watching ? 'on ' : '') + (a.ask ? 'ask' : a.state)); if (seat[a.id] === SHINY) b.classList.add('shiny'); b.append(el('span', '', a.title)); b.title = a.title; if (!onPC || onPhone) return b; const x = press(icon(DOTS), () => rowMenu(a, x), 'more'); x.title = 'More'; x.setAttribute('aria-label', `More for ${a.title}`); x.setAttribute('aria-haspopup', 'menu'); return el('div', 'sesr', b, x); })]; })); e.scrollTop = top;
+  const top = e.scrollTop; e.replaceChildren(...offices.flatMap(s => { const l = everyone.filter(a => a.section == s.id); return [officeRow(s, l), ...l.map(a => { const b = press(el('i'), () => { if (a.id != watching) { wish = null; watching = a.id; settle(); openChat(a.id, true); } }, (a.id == watching ? 'on ' : '') + (a.ask ? 'ask' : a.state)); if (seat[a.id] === SHINY) b.classList.add('shiny'); b.append(el('span', '', a.title)); b.title = a.title; if (!onPC || onPhone) return b; const x = press(icon(DOTS), () => rowMenu(a, x), 'more'); x.title = 'More'; x.setAttribute('aria-label', `More for ${a.title}`); x.setAttribute('aria-haspopup', 'menu'); return el('div', 'sesr' + (popFor == a.id ? ' open' : ''), b, x); })]; })); e.scrollTop = top;
   const s = hiring || sectionOf(everyone.find(a => a.id == watching) || {}); $('sme').replaceChildren(el('b', '', pal.myname || 'You'), s ? tag(s) + (s.use ? `, ${s.use.hour}% of 5 hours used` : '') : '', press(bidoofLook() ? 'Claude look' : 'Bidoof look', flipLook));
 }
 // The ... next to a conversation opens a small menu right there. Delete asks once more in the same spot, then the conversation goes to the Windows Recycle Bin.
 const icon = d => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`; return t.content.firstChild; };
 const DOTS = '<path class="f" d="M5 8.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8zM10 8.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8zM15 8.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8z"/>', BIN = '<path d="M3.5 5.5h13M8 5.500V3.500h4v2M5 5.500l.8 11h8.400l.8-11M8.400 8.500v5M11.600 8.500v5"/>';
-const pop = $('side').appendChild(el('div')); pop.id = 'pop'; pop.hidden = true; let popFor = null, popAt = null;
-function popShut() { pop.hidden = true; popFor = null; document.querySelectorAll('#slist .sesr.open').forEach(e => e.classList.remove('open')); }
-function popShow(...kids) {      // under the button it belongs to, or above it near the bottom of the window
+const pop = $('side').appendChild(el('div')); pop.id = 'pop'; pop.hidden = true; let popFor = null, popAt = null, popRow = null;
+function popShut() { pop.hidden = true; popFor = popRow = null; document.querySelectorAll('#slist .sesr.open').forEach(e => e.classList.remove('open')); }
+function popShow(...kids) {      // under the button it belongs to, or above it near the bottom of the window. A question (popRow) sits right beside its conversation
   pop.replaceChildren(...kids); pop.hidden = false; const w = $('w').getBoundingClientRect(), h = pop.offsetHeight, below = popAt.bottom + 4;
   pop.style.left = Math.max(8, Math.min(popAt.left, w.right - pop.offsetWidth - 8) - w.left) + 'px'; pop.style.top = Math.max(8, (below + h > w.bottom - 8 ? popAt.top - h - 4 : below) - w.top) + 'px';
+  if (popRow && popRow.right + 8 + pop.offsetWidth <= w.right - 8) { pop.style.left = popRow.right + 8 - w.left + 'px'; pop.style.top = Math.max(8, Math.min(popRow.top, w.bottom - h - 8) - w.top) + 'px'; }
   pop.querySelector('.first')?.focus({preventScroll: true});
 }
 function rowMenu(a, b) {
@@ -146,6 +147,7 @@ function rowMenu(a, b) {
   const d = press(icon(BIN), () => askDrop(a), 'del first'); d.append('Delete'); d.setAttribute('role', 'menuitem'); popShow(d);
 }
 function askDrop(a) {
+  popRow = document.querySelector('#slist .sesr.open')?.getBoundingClientRect() || null;
   pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Delete conversation?');
   popShow(el('b', '', 'Delete conversation?'), el('p', '', `“${a.title}” moves to the Recycle Bin.`), el('div', 'row', press('Cancel', popShut, 'first'), press('Delete', () => drop(a), 'del full')));
 }
