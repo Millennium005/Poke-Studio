@@ -1,0 +1,10 @@
+b2/
+out/
+__pycache__/
+*.pyc
+*.nds
+games.json
+made.json
+key.txt
+*.keystore
+*.jks

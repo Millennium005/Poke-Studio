@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Poke Studio</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#20242c"><style>*{box-sizing:border-box}html{height:100%}body{margin:0;min-height:100%;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:#20242c;color:#50505a;font:32px/1 B2,ui-monospace,"Cascadia Mono",Menlo,"Roboto Mono",monospace;-webkit-text-size-adjust:100%}
+@font-face{font-family:B2;src:url(/b2/b2font.ttf)}
+main{width:100%;max-width:400px;background:#f8f8f8;border:4px solid #50505a;outline:4px solid #f8f8f8;padding:24px;display:grid;gap:16px}
+h1,p{margin:0;font:inherit}h1{color:#c03028}a,button,input{font:inherit;border-radius:0;-webkit-appearance:none;appearance:none}
+a,button{display:block;width:100%;padding:12px 16px;border:4px solid #a4a4ac;background:#e4e4ea;color:#383840;text-align:left;text-decoration:none;cursor:pointer}a:active,button:active,a:hover,button:hover{background:#d5e6f6;border-color:#3888e0}a:focus-visible,button:focus-visible,input:focus{outline:4px solid #3888e0;outline-offset:0}
+input{width:100%;padding:12px;border:4px solid #a4a4ac;background:#fff;color:#383840;text-transform:uppercase}
+small{font-size:16px;line-height:1.25;color:#6a6a74}.sys{font:16px/1.4 system-ui,sans-serif}[hidden]{display:none!important}
+</style>
+<main><h1>POKE STUDIO</h1><p id="t">Open this studio on your phone.</p>
+<a id="app" hidden>OPEN THE APP</a><a id="get" href="/PokeStudio.apk" hidden>GET THE APP</a><a id="web">USE THE BROWSER</a>
+<small class="sys" id="s"></small></main>
+<script>
+// Reached by pointing the camera at the code on the PC. The part after # holds the code and never leaves the phone.
+const code = location.hash.slice(1).replace(/[^A-Z2-7]/g, ''), whole = code.length == 24 || code.length == 40, $ = i => document.getElementById(i), android = /Android/.test(navigator.userAgent), ios = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+$('web').href = 'https://' + location.host + '/#' + code.slice(24);
+$('app').hidden = !whole || !(android || ios); $('app').href = android ? `intent://pair/${code}#Intent;scheme=pokestudio;package=com.pokestudio.phone;end` : 'pokestudio://pair/' + code;
+if (android) fetch('/PokeStudio.apk', {method: 'HEAD'}).catch(() => 0).then(r => $('get').hidden = !(r && r.ok));
+$('s').textContent = (android ? 'New here? Get the app first, then come back to this page and tap OPEN THE APP. Android asks once whether your browser may install apps. ' : ios ? 'The iPhone app has to be put on your phone from a PC first. ' : '') + 'In the browser it works without the app. Your browser will warn you once, because your PC made its own certificate.';
+if (!whole) $('t').textContent = 'On the PC, choose PHONES in the menu, then ADD A PHONE, and scan the code there.';
+</script></html>

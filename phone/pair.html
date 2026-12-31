@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Poke Studio door</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#20242c"><style>*{box-sizing:border-box}html{height:100%}body{margin:0;min-height:100%;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:#20242c;color:#50505a;font:32px/1 B2,ui-monospace,"Cascadia Mono",Menlo,"Roboto Mono",monospace;-webkit-text-size-adjust:100%}
+@font-face{font-family:B2;src:url(/b2/b2font.ttf)}
+main{width:100%;max-width:400px;background:#f8f8f8;border:4px solid #50505a;outline:4px solid #f8f8f8;padding:24px;display:grid;gap:16px}
+h1,p{margin:0;font:inherit}h1{color:#c03028}a,button,input{font:inherit;border-radius:0;-webkit-appearance:none;appearance:none}
+a,button{display:block;width:100%;padding:12px 16px;border:4px solid #a4a4ac;background:#e4e4ea;color:#383840;text-align:left;text-decoration:none;cursor:pointer}a:active,button:active,a:hover,button:hover{background:#d5e6f6;border-color:#3888e0}a:focus-visible,button:focus-visible,input:focus{outline:4px solid #3888e0;outline-offset:0}
+input{width:100%;padding:12px;border:4px solid #a4a4ac;background:#fff;color:#383840;text-transform:uppercase}
+small{font-size:16px;line-height:1.25;color:#6a6a74}.sys{font:16px/1.4 system-ui,sans-serif}[hidden]{display:none!important}
+</style>
+<main><h1>POKE STUDIO</h1><p id="t">Knocking on the door...</p><button id="again" hidden>TRY AGAIN</button><small class="sys" id="s"></small></main>
+<script>
+// A phone this studio doesn't know yet. It asks once, and the person at the PC decides.
+const $ = i => document.getElementById(i), ua = navigator.userAgent, wait = ms => new Promise(f => setTimeout(f, ms));
+const name = (ua.match(/PokeStudio\/\S+ \(([^)]+)\)/) || ua.match(/Android [\d.]+; ([^;)]+?)(?: Build|[;)])/) || [])[1] || (/iPhone/.test(ua) ? 'iPhone' : /iPad|Macintosh/.test(ua) ? 'iPad' : 'A phone');
+const post = async (p, o) => (await fetch('/pair/' + p, {method: 'POST', headers: {'X-Studio': '1', 'Content-Type': 'application/json'}, body: JSON.stringify(o)})).json();
+const stop = (t, s) => { $('t').textContent = t; $('s').textContent = s || ''; $('again').hidden = false; };
+async function knock() {
+  $('again').hidden = true; $('s').textContent = '';
+  try {
+    const r = await post('ask', {name, key: location.hash.slice(1) || undefined});
+    if (r.state == 'yes') return location.replace('/');      // the picture held the key
+    if (r.error) return r.error == 'busy' ? stop('Too many phones at once.', 'Wait a moment, then try again.') : stop('The door is closed.', 'On the PC: open the menu, choose PHONES, then ADD A PHONE. Then try again here.');
+    $('t').textContent = 'Say yes on the PC.'; $('s').textContent = `It is asking there about “${name}”.`;
+    for (;;) { await wait(1200); const a = await post('wait', r); if (a.state == 'yes') return location.replace('/'); if (a.state == 'no') return stop('The PC said no.'); if (a.state != 'waiting') return stop('That took too long.', 'Try again.'); }
+  } catch { stop('The PC doesn’t answer.', 'Are both on the same Wi-Fi, and is the studio open?'); }
+}
+$('again').onclick = knock; addEventListener('hashchange', knock); knock();
+</script></html>
