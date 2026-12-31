@@ -11,7 +11,11 @@ You need
 Start
 1. Unzip the whole folder somewhere, for example on your desktop.
 2. Double-click "Poke Studio.bat". The first time, it asks for your ROM. Making the room and the music takes under a minute.
-3. Walk with the arrow keys. X talks, Z goes back, S opens the menu.
+3. Walk with WASD or the arrow keys, and hold Shift to run. E talks and chooses, Q goes back, Esc opens the menu (S > in this text means that menu).
+   Like the old keys better (X, Z, S)? Menu > FEATURES > Game keys > TURN OFF.
+
+Who walks behind you
+Menu > FOLLOWER: choose any Pokemon from your ROM. The pictures are only in the original Black 2, not in Boundless.
 
 More Claude accounts
 Menu > ACCOUNTS > ADD ACCOUNT opens Claude's own sign-in. Add as many of your own accounts as you like, one after the other.

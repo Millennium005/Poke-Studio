@@ -39,6 +39,7 @@ def main(rom):
             json.dump(dict(zone=e.ZONE, walls=e.walls(), **e.room()), f)
         sounds(tmp, new)
         looks(rom, new)
+        followers(r, new)
         icon = e.Image.open(os.path.join(new, 'people.png')).crop((0, 32, 32, 64)).resize((128, 128), 0)
         os.makedirs(os.path.join(HERE, 'icons'), exist_ok=True)
         icon.save(os.path.join(HERE, 'icons', 'app.png'))
@@ -79,6 +80,17 @@ def looks(rom, new):
                     return
                 except Exception as x:
                     print('no looks:', x)
+
+def followers(r, new):
+    """Who can walk behind you: only the original Black 2 has these pictures. Without them the studio keeps the ones it has, or just Pikachu."""
+    try:
+        import make_followers
+        make_followers.make(r, new)
+    except Exception as x:
+        print('no followers:', x)
+        for n in ('followers.png', 'followers.json'):
+            if os.path.exists(os.path.join(new, n)):
+                os.remove(os.path.join(new, n))
 
 if __name__ == '__main__':
     main(os.path.abspath(sys.argv[1]))
