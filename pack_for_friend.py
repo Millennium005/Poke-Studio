@@ -51,7 +51,7 @@ for n in ('dslight', 'texanim', 'native_render'):
 put(os.path.join(TOOLS, 'native_map', 'romdata.py'), os.path.join(T, 'romdata.py'), (r"^ROMFS = .*?$", "ROMFS = os.environ['STUDIO_ROMFS']"))
 put(os.path.join(TOOLS, 'route_plan.py'), os.path.join(T, 'route_plan.py'), (r"json\.load\(open\(os\.path\.join\(HERE,'boundless_zones\.json'\)\)\)\[zone\]\['doors'\]", '[]'))
 shutil.copy2(SOUNDS, os.path.join(T, 'sounds.exe'))
-for n in ('make_art.py', 'start.py'):
+for n in ('make_art.py', 'make_followers.py', 'start.py'):
     put(os.path.join(HERE, 'friend', n), os.path.join(S, n))
 put(os.path.join(HERE, 'friend', 'READ_ME.txt'), os.path.join(OUT, 'READ ME.txt'))
 with open(os.path.join(HERE, 'friend', 'version.json')) as f, open(os.path.join(S, 'version.json'), 'w') as g:
