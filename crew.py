@@ -1,7 +1,7 @@
 """Talking to a Bidoof: each one you talk to is a real Claude Code session, run by the official `claude` program.
 Accounts: each has its own folder with its own sign-in. You sign in yourself in Claude's window; this never sees a password.
 Permission questions always come to you. Nothing is approved for you."""
-import _winapi, concurrent.futures, glob, json, os, re, shutil, subprocess, threading, time, uuid
+import _winapi, concurrent.futures, ctypes, glob, json, os, re, shutil, subprocess, threading, time, uuid
 
 HOME = os.path.expanduser('~')
 MAIN = os.path.join(HOME, '.claude')
@@ -555,6 +555,57 @@ def say(sid, text, acct, log=None, model=None, mode=None, cwd=None, pictures=(),
         owned[sid] = dict(own, acct=acct, cwd=cwd, model=model, mode=mode, at=own.get('at') or time.time())
         save()
         return sid
+
+# ---------------------------------------------------------------- deleting a conversation: only when you press it, and into the Recycle Bin
+FORGOTTEN = os.path.join(STORE, 'forgotten.json')      # {session id: when}: originals of deleted copies, so they don't come back in their place
+
+def forgotten():
+    try:
+        with open(FORGOTTEN, encoding='utf8') as f:
+            return {str(k): float(v) for k, v in json.load(f).items()}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}
+
+class FileJob(ctypes.Structure):      # Windows' SHFILEOPSTRUCTW
+    _fields_ = [('hwnd', ctypes.c_void_p), ('what', ctypes.c_uint), ('src', ctypes.c_void_p), ('to', ctypes.c_void_p), ('flags', ctypes.c_ushort), ('stopped', ctypes.c_int), ('names', ctypes.c_void_p), ('title', ctypes.c_wchar_p)]
+
+def recycle(paths):
+    """Into Windows' Recycle Bin. If something can't go in there, Windows asks before it is gone for good."""
+    names = ctypes.create_unicode_buffer('\0'.join(os.path.abspath(p) for p in paths) + '\0')
+    job = FileJob(what=3, src=ctypes.addressof(names), flags=0x40 | 0x10 | 0x4 | 0x400 | 0x4000)      # delete: undoable, no questions, silent, no error windows, but warn if it can't be undone
+    if ctypes.windll.shell32.SHFileOperationW(ctypes.byref(job)) or job.stopped or any(os.path.exists(p) for p in paths):
+        raise ValueError('Windows could not move it to the Recycle Bin')
+
+def forget(sid):
+    """Deletes one conversation: its log, and the folder with its helpers' logs next to it."""
+    if not re.fullmatch(r'[0-9a-f-]{36}', sid):
+        raise ValueError('no such session')
+    with lock:
+        c = chats.get(sid)
+        if c and c.alive():
+            if c.busy or c.asks or c.cut:
+                raise ValueError('it is still working. Stop it first')
+            if not c.p.stdin.closed:
+                c.p.stdin.close()
+            try:
+                c.p.wait(15)
+            except subprocess.TimeoutExpired:
+                raise ValueError('it is still closing. Try again in a moment')
+        chats.pop(sid, None)
+    paths = [p for end in ('.jsonl', '') for p in glob.glob(os.path.join(LOGDIR, '*', sid + end))]
+    if not paths and not c:
+        raise ValueError('that session is gone')
+    if paths:
+        recycle(paths)
+    with lock:
+        old, up = forgotten(), (owned.get(sid) or {}).get('parent')
+        while up and up not in old:
+            old[up], up = time.time(), (owned.get(up) or {}).get('parent')
+        if old:
+            os.makedirs(STORE, exist_ok=True)
+            with open(FORGOTTEN + '.new', 'w', encoding='utf8') as f:
+                json.dump(old, f)
+            os.replace(FORGOTTEN + '.new', FORGOTTEN)
 
 def tidy():
     while True:

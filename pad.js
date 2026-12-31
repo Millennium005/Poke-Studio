@@ -50,7 +50,7 @@ window.Pad = (() => {
   let at1 = null, last = null;
   const seen1 = e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility != 'hidden' && !e.disabled; };
   function all() {
-    if (!$('cmds').hidden) return [...$('cmds').querySelectorAll('button')];
+    if (!pop.hidden) return [...pop.querySelectorAll('button')]; if (!$('cmds').hidden) return [...$('cmds').querySelectorAll('button')];
     const wf = $('wf').getBoundingClientRect(), sl = $('slist').getBoundingClientRect();
     return [...$('w').querySelectorAll('button,summary,select,a[href],video,textarea')].filter(e => { if (!seen1(e)) return false; if (e.closest('#wf')) { const r = e.getBoundingClientRect(); return r.bottom > wf.top + 4 && r.top < wf.bottom - 4; } return !e.closest('#slist') || sl.height > 0; });
   }
@@ -61,7 +61,7 @@ window.Pad = (() => {
     if (!using || !inChat()) return; const l = all();
     if (at1 == $('wf') && $('cmds').hidden) return at1.classList.contains('pf') || focus1(at1);
     if (at1?.isConnected && l.includes(at1)) { const e = at1.id == 'txt' ? $('boxs') : at1; if (!e.classList.contains('pf')) { ringOff(); e.classList.add('pf'); } last = at1.getBoundingClientRect(); return; }
-    if (!$('cmds').hidden) return focus1(l.find(e => e.classList.contains('sel')) || l[0]);
+    if (!pop.hidden) return focus1(l[0]); if (!$('cmds').hidden) return focus1(l.find(e => e.classList.contains('sel')) || l[0]);
     if (at1 && last && $('w').contains(at1) === false && l.length) { const [x, y] = mid(last); return focus1(l.reduce((a, b) => { const d = e => { const [p, q] = mid(e.getBoundingClientRect()); return Math.hypot(p - x, q - y); }; return d(b) < d(a) ? b : a; })); }
     focus1(onPC ? $('txt') : $('wf'));
   }
@@ -86,7 +86,7 @@ window.Pad = (() => {
     if (k == 'A') {
       const e = at1; if (!e || e == $('wf')) return; if (e.id == 'txt') return onPC && typeIn(e); if (e.tagName == 'VIDEO') return e.paused ? e.play() : e.pause(); if (e.tagName == 'SELECT') { e.selectedIndex = (e.selectedIndex + 1) % e.options.length; return e.dispatchEvent(new Event('change', {bubbles: true})); }
       if (e.id == 'oPic') return note('Your files need the mouse. The test room can hand over pictures by itself.'); if (e.closest('#ask') && performance.now() < asked + 500) return; e.click(); document.activeElement?.blur?.(); setTimeout(ring, 60);
-    } else if (k == 'B') { if (!$('cmds').hidden) { $('cmds').hidden = true; if ($('txt').value == '/') { $('txt').value = ''; grow(); } return focus1($('oModel')); } pressB(); at1 = watching ? at1 : null; }
+    } else if (k == 'B') { if (!pop.hidden) return popShut(); if (!$('cmds').hidden) { $('cmds').hidden = true; if ($('txt').value == '/') { $('txt').value = ''; grow(); } return focus1($('oModel')); } pressB(); at1 = watching ? at1 : null; }
     else if (k == 'X') onPC && typeIn($('txt')); else if (k == 'Y') onPC && mic();
     else if (k == 'L' || k == 'R') { const l = [...sections.flatMap(s => everyone.filter(a => a.section == s.id))], i = l.findIndex(a => a.id == watching), n = l[(i + (k == 'L' ? -1 : 1) + l.length) % l.length]; if (n && n.id != watching) { wish = null; watching = n.id; settle(); openChat(n.id); focus1($('txt')); } }
     else if (k == 'M') { if (!onPC) return; if (chatAsk) return note('Answer the question above first.'); if (!takeTip() && ($('txt').value.trim() || pics.length)) send(); document.activeElement?.blur?.(); }
