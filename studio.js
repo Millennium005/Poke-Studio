@@ -379,7 +379,7 @@ let openedAt = 0;
 function drawWatch() {
   if (onPC) drawOpts(); drawSide(); const h = $('w').querySelector('h1'), W = $('w').classList; W.toggle('fresh', !!hiring); $('hello').hidden = !hiring; W.toggle('noside', localStorage.noside == '1');
   if (hiring) { W.remove('pane', 'huge'); $('paneB').hidden = true; h.replaceChildren('New session'); const u = hiring.use; W.remove('shiny', 'busy'); $('hello').replaceChildren(bidoofLook() ? (pal.myname ? `Ready to dig in, ${pal.myname}!` : 'Ready to dig in!') : window.Phones?.small ? Phones.hello(pal.myname) : pal.myname ? `What’s next, ${pal.myname}?` : 'What’s next?', ...(u?.hour >= 90 ? [el('small', '', `${tag(hiring)} has used ${u.hour}% of its 5 hours${u.hour_ends ? `. New ones: ${u.hour_ends}` : ''}.`)] : [])); return; }
-  const a = agents.find(a => a.id == watching); if (!a) return closeAll();
+  const a = agents.find(a => a.id == watching); if (!a && dropping && dropping == watching) return; if (!a) return closeAll();
   W.toggle('shiny', seat[a.id] === SHINY); W.toggle('busy', a.state == 'working');
   h.replaceChildren(a.title, el('small', '', a.ask ? 'Has a question' : a.state == 'working' ? 'Working' : a.state == 'quiet' ? 'Quiet since ' + ago(a.age) : 'Finished ' + ago(a.age)));
   const w = works(a), s = $('ws'), on = paneOn(); if (stageWant) { const i = w.findIndex(x => x.kind == stageWant); if (i >= 0) stagePick = i; } stagePick = Math.min(stagePick, Math.max(0, w.length - 1)); const x = w[stagePick]; W.toggle('pane', on); $('paneB').hidden = on || !w.length; if (!on) { s.dataset.k = ''; s.replaceChildren(); return bar3(); }

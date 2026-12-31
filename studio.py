@@ -259,6 +259,7 @@ def agents():
     # A session you carried on from here takes the place of the one it was copied from.
     when = {os.path.basename(p)[:-6]: mt for mt, p, st in found}
     gone = {o['parent'] for s, o in crew.owned.items() if o.get('parent') and (s in when or s in crew.chats) and when.get(o['parent'], 0) <= o['at']}
+    gone |= {s for s, t in crew.forgotten().items() if when.get(s, 0) <= t}      # its copy was deleted here; it shows again once it works again
     found = [f for f in found if os.path.basename(f[1])[:-6] not in gone]
     for mt, p, st in sorted(found, key=lambda x: -x[0])[:DESKS]:
         key = (mt, st.st_size)
@@ -454,6 +455,17 @@ def log_of(sid):
             st = os.stat(p)
             a = read(p, st)
             return a['cwd'] or crew.PROJECT, 'done' if a['ended'] else 'working' if time.time() - st.st_mtime < 180 else 'quiet'
+
+def forget(sid):
+    """Deletes a conversation, but never one that may still be working in the Claude app."""
+    if sid not in crew.owned and sid not in crew.chats:
+        for p in glob.glob(LOGS):
+            if os.path.basename(p)[:-6] == sid:
+                st = os.stat(p)
+                if time.time() - st.st_mtime < 3600 and not read(p, st)['ended']:
+                    raise ValueError('it is still working in the Claude app')
+    crew.forget(sid)
+    shots.pop(sid, None)
 
 # ---------------------------------------------------------------- the lift: did a window really open?
 # Windows that come and go around a game and aren't the game.
@@ -824,6 +836,9 @@ class H(http.server.SimpleHTTPRequestHandler):
                 return self.js({'ok': True})
             if self.path == '/api/stop':
                 crew.chats[body['id']].stop()
+                return self.js({'ok': True})
+            if self.path == '/api/forget' and self.on_pc():
+                forget(str(body['id']))
                 return self.js({'ok': True})
             if self.path.startswith('/api/test/') and testroom and testroom.here():
                 return self.js(testroom.ask(self.path[10:], body))
